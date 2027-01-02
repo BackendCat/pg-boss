@@ -177,6 +177,21 @@ describe('list paging', function () {
     expect(await pageAll((after?: string) => ctx.boss!.getBlockedKeys(fifo, { limit: 1, after }), key => key)).toEqual(['key-a', 'key-b', 'key-c'])
   })
 
+  it('getSchedules() honors after when filtering by name and key', async function () {
+    ctx.boss = await helper.start(ctx.bossConfig)
+    await ctx.boss.schedule(ctx.schema, '* * * * *', null, { key: 'b' })
+
+    const readAfter = (name: string, key: string) => ctx.boss!.getSchedules(ctx.schema, 'b', { limit: 1, after: { name, key } })
+
+    const [row] = await ctx.boss.getSchedules(ctx.schema, 'b', { limit: 1 })
+    expect(row.key).toBe('b')
+    expect(await readAfter(row.name, row.key)).toEqual([])
+    expect(await readAfter(ctx.schema, 'c')).toEqual([])
+    expect(await readAfter(ctx.schema, 'a')).toEqual([row])
+    expect(await readAfter('a', 'c')).toEqual([row])
+    expect(await readAfter('z', 'a')).toEqual([])
+  })
+
   it('getDependencies() and getDependents() page by queue name and id', async function () {
     ctx.boss = await helper.start(ctx.bossConfig)
     const flow = await ctx.boss.flow([

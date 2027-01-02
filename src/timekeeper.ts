@@ -1617,9 +1617,8 @@ class Timekeeper extends EventEmitter implements types.EventsMixin {
     }
   }
 
-  // Every schedule unless `limit` is passed: the public getSchedules() passes its limit and `after`,
-  // and the cron pass reads them all. A name and key read one row by the primary key, so it needs
-  // neither.
+  // The cron pass reads every schedule. A name and key select at most one row.
+  // That row still has to follow the cursor.
   async getSchedules (name?: string, key?: string, limit?: number, after?: Pick<types.Schedule, 'name' | 'key'>): Promise<types.Schedule[]> {
     const limited = limit !== undefined
     const paging = [...(after ? [after.name, after.key] : []), ...(limited ? [limit] : [])]
@@ -1627,8 +1626,8 @@ class Timekeeper extends EventEmitter implements types.EventsMixin {
     let params: unknown[] = paging
 
     if (name && key !== undefined) {
-      sql = plans.getSchedulesByQueueAndKey(this.config.schema)
-      params = [name, key]
+      sql = plans.getSchedulesByQueueAndKey(this.config.schema, !!after)
+      params = after ? [name, key, after.name, after.key] : [name, key]
     } else if (name) {
       sql = plans.getSchedulesByQueue(this.config.schema, limited, !!after)
       params = [name, ...paging]

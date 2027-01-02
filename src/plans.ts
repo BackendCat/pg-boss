@@ -2060,8 +2060,12 @@ export function getSchedulesByQueue (schema: string, limited = false, after = fa
   `
 }
 
-export function getSchedulesByQueueAndKey (schema: string) {
-  return `SELECT ${SCHEDULE_COLUMNS} FROM ${schema}.schedule WHERE name = $1 AND COALESCE(key, '') = $2`
+export function getSchedulesByQueueAndKey (schema: string, after = false) {
+  return `
+    SELECT ${SCHEDULE_COLUMNS} FROM ${schema}.schedule
+    WHERE name = $1 AND COALESCE(key, '') = $2
+      ${after ? 'AND (name, key) > ($3, $4)' : ''}
+  `
 }
 
 // Records the job each schedule most recently produced. Written from the send-it handler after the
